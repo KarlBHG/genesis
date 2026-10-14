@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 
 import { OpnirReviewFeed } from "@/components/opnir-review-feed";
@@ -13,7 +14,10 @@ export const metadata: Metadata = {
     "Take official opnirreikningar.is invoice rows — from a paste, a fixture, or already-stored pays — into a review queue. A human confirms the program join. Nothing is scraped. No málaflok is invented.",
 };
 
-export default function OpnirIntakePage() {
+export default async function OpnirIntakePage() {
+  const persistAllowed = intakePersistAllowed(process.env, {
+    headers: await headers(),
+  });
   const endpoints = [
     ...getCatalog().map((entry) => ({
       id: entry.slug,
@@ -31,9 +35,7 @@ export default function OpnirIntakePage() {
     slug: area.slug,
     title: area.title,
   }));
-  const queuedItems = intakePersistAllowed()
-    ? readOpnirReviewQueue().items
-    : [];
+  const queuedItems = persistAllowed ? readOpnirReviewQueue().items : [];
 
   return (
     <main className="dashboard-canvas min-w-0">
@@ -79,7 +81,7 @@ export default function OpnirIntakePage() {
         </ul>
         <OpnirReviewFeed
           endpoints={endpoints}
-          persistAllowed={intakePersistAllowed()}
+          persistAllowed={persistAllowed}
           policyAreas={policyAreas}
           queuedItems={queuedItems}
         />

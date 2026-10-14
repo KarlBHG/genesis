@@ -3,6 +3,7 @@ import path from "path";
 import { createHash } from "crypto";
 
 import { endpointExists } from "@/lib/edge-contract";
+import { writeQueueJson } from "@/lib/queue-store";
 import {
   EMPTY_QUOTED_NAME_QUEUE,
   QUOTED_NAMES_RELATIVE,
@@ -72,10 +73,7 @@ function readQueueFile(file: string): QuotedNameQueueFile {
 }
 
 function writeQueueFile(file: string, queue: QuotedNameQueueFile): void {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, `${JSON.stringify(queue, null, 2)}\n`);
-  fs.renameSync(tmp, file);
+  writeQueueJson(file, queue);
 }
 
 export function readQuotedNameQueue(file?: string): QuotedNameQueueFile {

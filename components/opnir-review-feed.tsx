@@ -157,8 +157,10 @@ export function OpnirReviewFeed({
         {!persistAllowed ? (
           <p className="text-sm text-muted-foreground">
             Saving the review list writes{" "}
-            <code className="text-sm">data/opnir-review-queue.json</code> on a
-            local/dev tree. It is disabled here.{" "}
+            <code className="text-sm">data/opnir-review-queue.json</code> when{" "}
+            <code className="text-sm">INTAKE_PERSIST=1</code> and the request
+            is from localhost or presents{" "}
+            <code className="text-sm">INTAKE_TOKEN</code>. It is disabled here.{" "}
             <code className="text-sm">data/edges.json</code> is never written.
           </p>
         ) : (

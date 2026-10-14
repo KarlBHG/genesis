@@ -7,6 +7,7 @@ import {
   type OpnirReviewItem,
   type OpnirReviewQueueFile,
 } from "@/lib/opnir-feed";
+import { writeQueueJson } from "@/lib/queue-store";
 
 export function opnirReviewQueuePath(root = process.cwd()): string {
   return path.join(root, OPNIR_REVIEW_QUEUE_RELATIVE);
@@ -28,10 +29,7 @@ function readQueueFile(file: string): OpnirReviewQueueFile {
 }
 
 function writeQueueFile(file: string, queue: OpnirReviewQueueFile): void {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, `${JSON.stringify(queue, null, 2)}\n`);
-  fs.renameSync(tmp, file);
+  writeQueueJson(file, queue);
 }
 
 export function readOpnirReviewQueue(file?: string): OpnirReviewQueueFile {

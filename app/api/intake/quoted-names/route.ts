@@ -3,6 +3,11 @@ import { NextResponse } from "next/server";
 import { getCatalog, getOffices } from "@/lib/content";
 import { catalogContextFrom, intakePersistAllowed } from "@/lib/edge-intake";
 import {
+  intakePersistForbiddenResponse,
+  intakeQueueHiddenResponse,
+  intakeQueueStoreFailureResponse,
+} from "@/lib/intake-http";
+import {
   QUOTED_NAMES_RELATIVE,
   checkQuotedName,
   enqueueQuotedName,
@@ -23,10 +28,13 @@ function context() {
   };
 }
 
-export function GET() {
+export function GET(request: Request) {
+  if (!intakePersistAllowed(process.env, request)) {
+    return intakeQueueHiddenResponse({ unmatched: 0 });
+  }
   const queue = readQuotedNameQueue();
   return NextResponse.json({
-    persistAllowed: intakePersistAllowed(),
+    persistAllowed: true,
     unmatched: queue.items.length,
     items: queue.items,
     file: QUOTED_NAMES_RELATIVE,
@@ -64,30 +72,34 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       queued: false,
-      persistAllowed: intakePersistAllowed(),
+      persistAllowed: intakePersistAllowed(process.env, request),
       statement: checked.statement,
     });
   }
-  if (!intakePersistAllowed()) {
-    return NextResponse.json(
-      {
-        ok: false,
-        errors: [
-          "Queuing is a local/dev action. It does not write a player, it does not write data/edges.json, and it is disabled in production.",
-        ],
-      },
-      { status: 403 },
+  if (!intakePersistAllowed(process.env, request)) {
+    return intakePersistForbiddenResponse(
+      "It does not write a player.",
     );
   }
 
-  const { item, created } = enqueueQuotedName(checked.statement);
-  return NextResponse.json({
-    ok: true,
-    queued: true,
-    created,
-    persistAllowed: true,
-    id: item.id,
-    statement: item.statement,
-    file: QUOTED_NAMES_RELATIVE,
-  });
+  try {
+    const { item, created } = enqueueQuotedName(checked.statement);
+    return NextResponse.json({
+      ok: true,
+      queued: true,
+      created,
+      persistAllowed: true,
+      id: item.id,
+      statement: item.statement,
+      file: QUOTED_NAMES_RELATIVE,
+    });
+  } catch (error) {
+    return (
+      intakeQueueStoreFailureResponse(error) ??
+      NextResponse.json(
+        { ok: false, errors: ["Queue write failed."] },
+        { status: 500 },
+      )
+    );
+  }
 }

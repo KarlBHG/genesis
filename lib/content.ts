@@ -407,6 +407,12 @@ let loadedStamp = "";
 /**
  * One load per process instead of one per call. Outside production the stamp is
  * rechecked so a content edit shows up on the next request.
+ *
+ * The production early return is a cache, not a validation skip. Every
+ * `npm run build` runs `prebuild` → `buildContentIndex` →
+ * `readCatalogFromSource` → `checkRawEdge` (six required fields, allowlisted
+ * type, pair-type law). `readIndexFile` is a digest-checked cache of that
+ * output; a mismatch falls back to the validating read.
  */
 function snapshot(): CatalogSnapshot {
   if (loaded) {

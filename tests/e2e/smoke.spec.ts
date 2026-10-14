@@ -97,6 +97,9 @@ test("paste intake checks a sourced line without writing edges.json", async ({
     page.getByText("The contract accepts this row."),
   ).toBeVisible();
   await expect(page.getByText("Queued for review")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Queue for review" }),
+  ).toBeDisabled();
 });
 
 test("paste intake refuses an illegal pair-type", async ({ page }) => {
@@ -161,6 +164,9 @@ test("quoted-name ledger stores unmatched names, not stub players", async ({
   ).toBeVisible();
   await expect(page.getByText("It is not an edge.")).toBeVisible();
   await expect(page.getByText("Queued as unmatched")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Queue unmatched name" }),
+  ).toBeDisabled();
 
   await page.goto("/public-entities#quoted-names");
   await expect(page.locator("[data-tabs-live]")).toHaveCount(1);
@@ -456,6 +462,9 @@ test("Opnir review feed needs a human program decision and does not sum amounts"
       name: "Review Opnir rows",
     }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Save to review queue" }),
+  ).toBeDisabled();
 
   await page.getByRole("button", { name: "Load fixture" }).click();
   await expect(

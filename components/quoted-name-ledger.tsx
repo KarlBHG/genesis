@@ -333,8 +333,11 @@ export function QuotedNameForm({
         {!persistAllowed ? (
           <p className="text-sm text-muted-foreground">
             Queuing writes{" "}
-            <code className="text-sm">data/quoted-names.json</code> on a
-            local/dev tree. It is disabled here. It never writes a player or{" "}
+            <code className="text-sm">data/quoted-names.json</code> when{" "}
+            <code className="text-sm">INTAKE_PERSIST=1</code> and the request
+            is from localhost or presents{" "}
+            <code className="text-sm">INTAKE_TOKEN</code>. It is disabled here.
+            It never writes a player or{" "}
             <code className="text-sm">data/edges.json</code>.
           </p>
         ) : (

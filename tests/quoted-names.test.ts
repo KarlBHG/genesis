@@ -231,6 +231,8 @@ describe("quoted-name ledger", () => {
     const files = [
       "lib/quoted-name-contract.ts",
       "lib/quoted-names.ts",
+      "lib/intake-access.ts",
+      "lib/queue-store.ts",
       "app/api/intake/quoted-names/route.ts",
       "components/quoted-name-ledger.tsx",
       "app/intake/page.tsx",
@@ -247,6 +249,7 @@ describe("quoted-name ledger", () => {
     );
     expect(api).not.toMatch(/\bawait fetch\(/);
     expect(intakePersistAllowed({ NODE_ENV: "production" })).toBe(false);
+    expect(intakePersistAllowed({ NODE_ENV: "development" })).toBe(false);
   });
 
   it("is not read by map or connection drawing", () => {

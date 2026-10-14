@@ -271,6 +271,9 @@ describe("paste intake contract", () => {
       "app/api/intake/route.ts",
       "components/paste-intake-form.tsx",
       "app/intake/page.tsx",
+      "lib/intake-access.ts",
+      "lib/intake-http.ts",
+      "lib/queue-store.ts",
       "lib/opnir-feed.ts",
       "lib/opnir-review.ts",
       "app/api/intake/opnir/route.ts",
@@ -292,13 +295,13 @@ describe("paste intake contract", () => {
     expect(api).not.toMatch(/\bawait fetch\(/);
   });
 
-  it("keeps intake off the primary nav and persist off in production", () => {
+  it("keeps intake off the primary nav and persist off by default", () => {
     expect(navLeafCount()).toBeLessThanOrEqual(10);
     const hrefs = NAV.flatMap((entry) =>
       "href" in entry ? [entry.href] : entry.items.map((item) => item.href),
     );
     expect(hrefs).not.toContain("/intake");
     expect(intakePersistAllowed({ NODE_ENV: "production" })).toBe(false);
-    expect(intakePersistAllowed({ NODE_ENV: "development" })).toBe(true);
+    expect(intakePersistAllowed({ NODE_ENV: "development" })).toBe(false);
   });
 });

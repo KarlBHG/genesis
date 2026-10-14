@@ -9,17 +9,23 @@ import {
   intakePersistAllowed,
   readIntakeQueue,
 } from "@/lib/edge-intake";
+import {
+  intakePersistForbiddenResponse,
+  intakeQueueHiddenResponse,
+  intakeQueueStoreFailureResponse,
+} from "@/lib/intake-http";
 
 function context() {
   return catalogContextFrom(getCatalog(), getOffices());
 }
 
-export function GET() {
-  const queue = intakePersistAllowed()
-    ? readIntakeQueue()
-    : { version: 1 as const, note: "Queue is local/dev only.", items: [] };
+export function GET(request: Request) {
+  if (!intakePersistAllowed(process.env, request)) {
+    return intakeQueueHiddenResponse();
+  }
+  const queue = readIntakeQueue();
   return NextResponse.json({
-    persistAllowed: intakePersistAllowed(),
+    persistAllowed: true,
     queued: queue.items.length,
     items: queue.items,
   });
@@ -56,30 +62,32 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       queued: false,
-      persistAllowed: intakePersistAllowed(),
+      persistAllowed: intakePersistAllowed(process.env, request),
       row: raw,
     });
   }
-  if (!intakePersistAllowed()) {
-    return NextResponse.json(
-      {
-        ok: false,
-        errors: [
-          "Queuing is a local/dev action. It does not write data/edges.json, and it is disabled in production.",
-        ],
-      },
-      { status: 403 },
-    );
+  if (!intakePersistAllowed(process.env, request)) {
+    return intakePersistForbiddenResponse();
   }
 
-  const { item, created } = enqueueCheckedEdge(checked.fields);
-  return NextResponse.json({
-    ok: true,
-    queued: true,
-    created,
-    persistAllowed: true,
-    id: item.id,
-    row: item.row,
-    file: "data/intake-queue.json",
-  });
+  try {
+    const { item, created } = enqueueCheckedEdge(checked.fields);
+    return NextResponse.json({
+      ok: true,
+      queued: true,
+      created,
+      persistAllowed: true,
+      id: item.id,
+      row: item.row,
+      file: "data/intake-queue.json",
+    });
+  } catch (error) {
+    return (
+      intakeQueueStoreFailureResponse(error) ??
+      NextResponse.json(
+        { ok: false, errors: ["Queue write failed."] },
+        { status: 500 },
+      )
+    );
+  }
 }

@@ -10,7 +10,17 @@ import {
   type EdgeCheckResult,
 } from "@/lib/edge-contract";
 import { edgeId } from "@/lib/edge-id";
+import { writeQueueJson } from "@/lib/queue-store";
 import type { Entry, OfficeRecord } from "@/lib/types";
+
+export {
+  intakePersistAllowed,
+  intakePersistEnabled,
+  intakePersistDeniedMessage,
+  intakeRequestAuthorized,
+  INTAKE_QUEUE_HIDDEN,
+} from "@/lib/intake-access";
+export type { IntakeGateRequest } from "@/lib/intake-access";
 
 export const INTAKE_QUEUE_RELATIVE = "data/intake-queue.json";
 
@@ -57,13 +67,6 @@ export function checkIntakeProposal(
   ctx: EdgeCatalogContext,
 ): EdgeCheckResult {
   return checkRawEdge(item, { ...ctx, where: "proposal" });
-}
-
-/** Local/dev only. Production is a read-only atlas. */
-export function intakePersistAllowed(
-  env: NodeJS.ProcessEnv = process.env,
-): boolean {
-  return env.NODE_ENV !== "production";
 }
 
 function readQueueFile(file: string): IntakeQueueFile {
@@ -116,10 +119,7 @@ export function enqueueCheckedEdge(
     ...EMPTY_INTAKE_QUEUE,
     items: [...queue.items, item],
   };
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, `${JSON.stringify(next, null, 2)}\n`);
-  fs.renameSync(tmp, file);
+  writeQueueJson(file, next);
   return { item, created: true };
 }
 

@@ -41,6 +41,29 @@ describe("build-time content index", () => {
     expect(getEdges().length).toBeGreaterThan(0);
     expect(getOffices().length).toBeGreaterThan(0);
   });
+
+  it("runs strict edge validation on every prebuild index", () => {
+    const pkg = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), "package.json"), "utf8"),
+    ) as { scripts: Record<string, string> };
+    expect(pkg.scripts.prebuild).toBe("npm run index");
+    expect(pkg.scripts.index).toContain("build-content-index.ts");
+    const indexScript = fs.readFileSync(
+      path.join(process.cwd(), "scripts/build-content-index.ts"),
+      "utf8",
+    );
+    expect(indexScript).toContain("buildContentIndex");
+    const content = fs.readFileSync(
+      path.join(process.cwd(), "lib/content.ts"),
+      "utf8",
+    );
+    expect(content).toMatch(
+      /export function buildContentIndex\([\s\S]*readCatalogFromSource\(\)/,
+    );
+    expect(content).toMatch(
+      /export function readCatalogFromSource\([\s\S]*checkRawEdge/,
+    );
+  });
 });
 
 describe("search documents", () => {

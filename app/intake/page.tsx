@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 
 import { HashScroll } from "@/components/hash-scroll";
@@ -15,7 +16,10 @@ export const metadata: Metadata = {
     "Propose a typed edge from an official URL, a verbatim quotation, an allowlisted relationship, and two existing records. Nothing is scraped. Nothing is invented.",
 };
 
-export default function IntakePage() {
+export default async function IntakePage() {
+  const persistAllowed = intakePersistAllowed(process.env, {
+    headers: await headers(),
+  });
   const endpoints = [
     ...getCatalog().map((entry) => ({
       id: entry.slug,
@@ -64,8 +68,11 @@ export default function IntakePage() {
           <li>
             It never writes <code className="text-sm">data/edges.json</code>{" "}
             for you. A passing check can be queued in{" "}
-            <code className="text-sm">data/intake-queue.json</code> on a
-            local/dev tree.
+            <code className="text-sm">data/intake-queue.json</code> when{" "}
+            <code className="text-sm">INTAKE_PERSIST=1</code> and this request
+            is from localhost or presents{" "}
+            <code className="text-sm">INTAKE_TOKEN</code>. File queues need a
+            writable local disk; they do not persist on serverless hosts.
           </li>
           <li>
             Official Opnir invoice rows have their own review step at{" "}
@@ -85,12 +92,12 @@ export default function IntakePage() {
         </ul>
         <PasteIntakeForm
           endpoints={endpoints}
-          persistAllowed={intakePersistAllowed()}
+          persistAllowed={persistAllowed}
           policyAreas={policyAreas}
         />
         <QuotedNameForm
           initialItems={quotedNames.items}
-          persistAllowed={intakePersistAllowed()}
+          persistAllowed={persistAllowed}
         />
       </div>
     </main>
